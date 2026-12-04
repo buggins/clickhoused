@@ -4,13 +4,18 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## Unreleased
 
+## 0.9.6 — 2026-12-04
+
+The pool drops connections the server closed while they were idle
+(dbwire's `IdleCheck`, #104); dbwire 0.9.13.
+
 ### Fixed
 
 - The pool no longer hands out a connection the server closed while it was idle
   (`idle_connection_timeout`, a restart, a dropped connection), which failed the borrower's first query unless it
   had been idle longer than `pool_ping_after_idle`. `Connection.idleConnectionAlive()` implements dbwire's
   `IdleCheck` (buggins/dbwire#102): the server sends nothing to an idle connection, so any data or the end of the
-  stream closes the connection, and the pool opens another one. The check doesn't wait for the server (#104).
+  stream closes the connection, and the pool opens another one. The check doesn't wait for the server (#104, PR #105).
 
 ### Changed
 
