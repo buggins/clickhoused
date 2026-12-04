@@ -34,7 +34,7 @@ import clickhoused.protocol.codes : ClientPacket, Revision, ServerPacket;
 import clickhoused.protocol.packets;
 import clickhoused.settings : ConnectionOptions, HostPort;
 import dbwire.client.hosts : connectFirst, orderHosts;
-import dbwire.client.pool : Poolable;
+import dbwire.client.pool : IdleCheck, Poolable;
 
 /// Statistics of a finished (or partially read) query.
 struct QueryStats
@@ -84,7 +84,7 @@ $(UL
 The connection is not thread-safe. Call `close` when done; the garbage
 collector does not close it.
 +/
-final class Connection : Poolable
+final class Connection : Poolable, IdleCheck
 {
     package enum State
     {
@@ -327,6 +327,43 @@ final class Connection : Poolable
         if (transport !is null)
             transport.close();
         state = State.closed;
+    }
+
+    /++
+    For the connection pool (dbwire's `IdleCheck`): whether this idle
+    connection is still usable, without waiting for the server.
+
+    Returns: false if it must not be used; the pool then closes and drops it.
+    The server sends nothing to an idle connection, so any data, the end of
+    the stream (`idle_connection_timeout`, a restart, a dropped connection) or
+    a broken stream means it is gone, and the connection is closed here
+    (#104). A closed or busy connection gives false too. Like any call, the
+    check belongs on the connection's own thread in fiber mode (`ConnectionPool`
+    keeps such connections per thread); the transport refuses others, which
+    also gives false.
+
+    Throws: other exceptions than `DbException` (an interrupted vibe.d task);
+    the connection is then closed, since the check may have been cut short.
+    +/
+    bool idleConnectionAlive() @safe
+    {
+        if (state != State.ready || insertActive)
+            return false;
+        bool sent;
+        {
+            scope (failure)
+                close(); // e.g. an interrupted vibe.d task: the probe may have been cut short
+            try
+                sent = reader.buffered > 0 // bytes read ahead with the last answer
+                || (blockReader !is reader && (blockReader.buffered > 0 || !compressedInput.atFrameBoundary))
+                    || transport.dataAvailable();
+            catch (DbException e)
+                sent = true; // a broken stream, or a fiber-mode connection asked from another thread
+        }
+        if (!sent)
+            return true;
+        close();
+        return false;
     }
 
     /++
@@ -976,6 +1013,8 @@ version (unittest)
 
         MockTransport inner;
         void delegate() @safe onWrite, onRead;
+        Exception checkFails; // thrown by dataAvailable (a failed socket, another thread)
+        bool ended; // dataAvailable reports the end of the stream (the mock has no end)
 
         this(MockTransport inner) @safe
         {
@@ -1005,7 +1044,9 @@ version (unittest)
 
         bool dataAvailable() @safe
         {
-            return inner.dataAvailable();
+            if (checkFails !is null)
+                throw checkFails;
+            return ended || inner.dataAvailable();
         }
 
         void close() @safe nothrow
@@ -1022,6 +1063,55 @@ version (unittest)
         {
             inner.setTimeouts(receive, send);
         }
+    }
+}
+
+// The pool's idle check (dbwire's IdleCheck): nothing from the server, alive; any data (the server sends nothing
+// to an idle connection), the end of the stream or a failed socket check (also another thread's, a ClientException)
+// closes the connection and gives false; other exceptions close it and pass (#104)
+@safe unittest
+{
+    import std.exception : assertThrown;
+
+    foreach (how; 0 .. 6)
+    {
+        auto s = new ScriptedServer;
+        s.hello();
+        s.send();
+        auto t = new ReentrantTransport(s.transport);
+        ConnectionOptions options;
+        options.transportFactory = (host, port, timeout) => cast(Transport) t;
+        auto conn = new Connection(options);
+        assert(conn.idleConnectionAlive());
+        assert(conn.idleConnectionAlive()); // checking consumed nothing
+        if (how == 0)
+        {
+            s.w.writeUVarInt(ServerPacket.pong);
+            s.send();
+        }
+        t.ended = how == 1;
+        if (how == 2)
+            t.checkFails = new ConnectionException("Socket check failed: test");
+        if (how == 3)
+            t.checkFails = new ClientException("another thread");
+        if (how == 4)
+        {
+            // a stray byte read ahead with a pong waits in the reader's buffer; the transport has nothing
+            s.w.writeUVarInt(ServerPacket.pong);
+            s.w.writeUVarInt(ServerPacket.pong);
+            s.send();
+            conn.ping();
+            assert(!t.inner.dataAvailable());
+        }
+        if (how == 5)
+        {
+            t.checkFails = new Exception("interrupted");
+            assertThrown!Exception(conn.idleConnectionAlive());
+            assert(!conn.isOpen);
+            continue;
+        }
+        assert(!conn.idleConnectionAlive() && !conn.isOpen);
+        assert(!conn.idleConnectionAlive()); // closed: still false
     }
 }
 

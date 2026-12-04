@@ -123,6 +123,35 @@ void testPoolDiscards()
     c.ping();
 }
 
+/// A pooled connection the server closed while it was idle is dropped when taken, before the first query (#104).
+/// The server closes it after `idle_connection_timeout` seconds, which it takes from each query's settings.
+void testPoolClosedWhileIdle()
+{
+    import core.thread : Thread;
+
+    auto options = serverOptions();
+    options.settings["idle_connection_timeout"] = "1";
+    PoolOptions p;
+    p.maxConnections = 1;
+    auto pool = new ConnectionPool(options, p);
+    scope (exit)
+        pool.close();
+    Connection closed;
+    {
+        auto c = pool.lockConnection();
+        closed = c.connection;
+        c.exec("SELECT 1"); // the setting takes effect with a query
+    }
+    enforce(pool.idleConnections == 1, "returned");
+    // The server checks every min(poll_interval, idle_connection_timeout) = 1 s and closes the connection after
+    // more than 1 s idle. (A retry loop can't be used: a failing query would close the connection, so the test
+    // would pass without the check.)
+    Thread.sleep(4.seconds);
+    auto c = pool.lockConnection();
+    enforce(c.connection !is closed, "the closed connection was handed out");
+    c.ping();
+}
+
 /// Idle connections past their idle time are replaced.
 void testPoolExpiry()
 {
