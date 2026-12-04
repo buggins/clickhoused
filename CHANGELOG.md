@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## Unreleased
 
+### Fixed
+
+- The pool no longer hands out a connection the server closed while it was idle
+  (`idle_connection_timeout`, a restart, a dropped connection), which failed the borrower's first query unless it
+  had been idle longer than `pool_ping_after_idle`. `Connection.idleConnectionAlive()` implements dbwire's
+  `IdleCheck` (buggins/dbwire#102): the server sends nothing to an idle connection, so any data or the end of the
+  stream closes the connection, and the pool opens another one. The check doesn't wait for the server (#104).
+
+### Changed
+
+- Requires dbwire `~>0.9.13`: its vibe.d transport reports the end of the stream to the check
+  (buggins/dbwire#120).
+
 ## 0.9.5 — 2026-11-26
 
 A cancelled query no longer looks complete: `QueryResult.cancelled`; dbwire

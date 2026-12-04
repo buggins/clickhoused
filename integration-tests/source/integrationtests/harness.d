@@ -87,6 +87,7 @@ immutable TestCase[] allTests = [
     TestCase("pool: reuse", &testPoolReuse, true),
     TestCase("pool: limit and wait", &testPoolLimit, true),
     TestCase("pool: discard closed and busy", &testPoolDiscards, true),
+    TestCase("pool: drop connections the server closed while idle", &testPoolClosedWhileIdle, true),
     TestCase("pool: idle expiry", &testPoolExpiry, true),
     TestCase("struct mapping round trip", &testStructRoundTrip, true),
     TestCase("struct mapping errors", &testStructErrors, true),
