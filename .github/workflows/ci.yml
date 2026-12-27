@@ -73,7 +73,8 @@ jobs:
       fail-fast: false
       matrix:
         # Oldest supported LTS, recent LTS releases, and the latest release
-        clickhouse: ["23.8", "25.8", "26.8", "latest"]
+        # (-alpine: the plain image has no shell since 26.12.9, and the health check runs in one)
+        clickhouse: ["23.8", "25.8", "26.8", "latest-alpine"]
     services:
       clickhouse:
         image: clickhouse/clickhouse-server:${{ matrix.clickhouse }}
