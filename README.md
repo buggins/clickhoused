@@ -91,6 +91,12 @@ All options are also available as fields of `ConnectionOptions`, for building th
 - `conn.query!T(sql)`, `conn.queryRow!T(sql)` and `conn.queryValue!T(sql)` map the result to structs or values.
 - `conn.exec(sql)` runs a statement and returns its statistics.
 - **Parameters:** placeholders like `{name:Type}` are filled from the `parameters` argument on the server, so values are never mixed into the SQL text.
+  - Values are text that the server parses as the placeholder's type: `42`, `2026-12-30`, `['a','b']`, and `\N` for NULL.
+  - Pass text for a `String`, `Enum` or `JSON` through `escapeParameter(text)`. The server reads it as escaped text, so a backslash, tab or newline would otherwise change the value or fail.
+
+    ```d
+    conn.query("SELECT * FROM files WHERE path = {path:String}", null, ["path": escapeParameter(path)]);
+    ```
 - **Literals:** where parameters cannot be used, `formatLiteral(value)` produces a safe SQL literal.
 - **Ending early:** a result keeps the connection busy until it is read to the end or closed. `result.close()` cancels the query, and `conn.cancel()` works from another thread or task.
 

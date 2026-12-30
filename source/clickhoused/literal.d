@@ -4,6 +4,7 @@ Formatting D values as ClickHouse SQL literals.
 Prefer server-side query parameters (`{name:Type}` placeholders, passed to
 `Connection.query`), which never mix data into SQL text. `formatLiteral` is
 for the places parameters cannot be used, such as some DDL statements.
+`escapeParameter` prepares text for `String`, `Enum` and `JSON` parameters.
 
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
@@ -235,4 +236,84 @@ string quoteIdentifier(string name) @safe pure nothrow
 {
     assert(quoteIdentifier("price") == "`price`");
     assert(quoteIdentifier("a`b") == "`a\\`b`");
+}
+
+/++
+Escapes text for a query parameter such as `{name:String}` or `{name:JSON}` (see
+`Connection.query`), so that the server gets exactly `value`.
+
+The server reads a parameter of such a type as escaped text: `\t` is a tab,
+`\N` is NULL, and a raw newline or tab ends the value, which is an error.
+This function turns a backslash, tab, newline, carriage return and NUL into
+`\\`, `\t`, `\n`, `\r` and `\0`; all other bytes stay as they are.
+
+Use it for `String`, `FixedString(N)`, `Enum8`, `Enum16` and `JSON` parameters,
+also inside `Nullable` and `LowCardinality` (pass `\N` unescaped for NULL).
+JSON text needs it too: its own backslashes are otherwise taken by the server
+before it parses the JSON. Don't use it on the text of arrays, tuples and maps,
+such as `['a','b']`: their strings are quoted and escaped inside that text.
+`Variant` parameters aren't covered: the server unescapes their text twice.
+
+Returns: the escaped text; `value` itself if there is nothing to escape.
++/
+string escapeParameter(string value) @safe pure nothrow
+{
+    static char escapeLetter(char c) @safe pure nothrow @nogc
+    {
+        switch (c)
+        {
+        case '\\':
+            return '\\';
+        case '\t':
+            return 't';
+        case '\n':
+            return 'n';
+        case '\r':
+            return 'r';
+        case '\0':
+            return '0';
+        default:
+            return 0; // not escaped
+        }
+    }
+
+    size_t escapes;
+    foreach (char c; value)
+        escapes += escapeLetter(c) != 0;
+    if (escapes == 0)
+        return value;
+
+    string s;
+    s.reserve(value.length + escapes);
+    foreach (char c; value)
+    {
+        const letter = escapeLetter(c);
+        if (letter)
+        {
+            s ~= '\\';
+            s ~= letter;
+        }
+        else
+            s ~= c;
+    }
+    return s;
+}
+
+///
+@safe pure unittest
+{
+    assert(escapeParameter(`C:\temp`) == `C:\\temp`);
+    assert(escapeParameter("two\nlines") == `two\nlines`);
+    assert(escapeParameter(`\N`) == `\\N`); // the text \N, not NULL
+    assert(escapeParameter("it's fine") == "it's fine"); // quotes need no escaping
+}
+
+@safe pure nothrow unittest
+{
+    assert(escapeParameter(null) is null);
+    assert(escapeParameter("\\\t\n\r\0") == `\\\t\n\r\0`);
+    assert(escapeParameter("a\tb\0") == `a\tb\0`);
+    assert(escapeParameter("\xff\x01é") == "\xff\x01é"); // other bytes are unchanged, valid UTF-8 or not
+    const plain = "nothing to escape";
+    assert(escapeParameter(plain) is plain);
 }

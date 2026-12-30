@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## Unreleased
 
+### Added
+
+- `escapeParameter(text)`: escapes text for a `String`, `Enum` or `JSON` query parameter. The server reads such a
+  parameter as escaped text, so a backslash, tab or newline in it changed the value or failed (code 457; 117 for
+  JSON). The docs of `query` and the README now say which form parameter values have (#93).
+
 ## 0.9.6 — 2026-12-04
 
 The pool drops connections the server closed while they were idle
