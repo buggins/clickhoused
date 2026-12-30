@@ -33,6 +33,7 @@ import clickhoused.io.transport : Transport;
 import clickhoused.parameters : QueryParameters;
 import clickhoused.protocol.codes : ClientPacket, Revision, ServerPacket;
 import clickhoused.protocol.packets;
+import clickhoused.row : ResultRows;
 import clickhoused.settings : ConnectionOptions, HostPort;
 import dbwire.client.hosts : connectFirst, orderHosts;
 import dbwire.client.pool : IdleCheck, Poolable;
@@ -893,6 +894,7 @@ final class QueryResult
 {
     private Connection conn;
     private Block current;
+    package size_t currentRow; // the position of `rows` in `current`
     private bool finished;
     private bool insertWithoutData;
     private bool finishedNormally; // the server sent the profiling summary of a query that ran to its end
@@ -934,6 +936,21 @@ final class QueryResult
         if (empty)
             throw new ClientException("QueryResult.popFront called on an empty range");
         current = null;
+    }
+
+    /++
+    The rows of the result, for reading it without a struct (see `clickhoused.row`):
+    ---
+    foreach (row; conn.query("SELECT id, name FROM t").rows)
+        writeln(row["id"].get!long, " ", row["name"]);
+    ---
+    The rows start with those of the current block. The connection stays busy until all rows are
+    read or the result is closed: if the loop may end early, also by an exception, keep the rows
+    in a variable and close them (see `ResultRows`).
+    +/
+    @property ResultRows rows() @safe pure nothrow @nogc
+    {
+        return ResultRows(this);
     }
 
     /// Whether the server has finished sending the result.
@@ -1015,6 +1032,7 @@ final class QueryResult
                     if (block.rows > 0)
                     {
                         current = block;
+                        currentRow = 0;
                         gotBlock = true;
                     }
                     break;

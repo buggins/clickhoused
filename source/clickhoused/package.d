@@ -26,6 +26,7 @@ public import clickhoused.literal;
 public import clickhoused.mapping;
 public import clickhoused.parameters;
 public import clickhoused.pool;
+public import clickhoused.row;
 public import clickhoused.io.backend : IoMode;
 public import clickhoused.io.openssl : loadOpenSsl;
 public import clickhoused.io.tls : TlsOptions;

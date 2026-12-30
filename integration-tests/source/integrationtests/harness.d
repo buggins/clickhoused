@@ -29,6 +29,7 @@ import integrationtests.mapping;
 import integrationtests.nested;
 import integrationtests.parameters;
 import integrationtests.pool;
+import integrationtests.rows;
 import integrationtests.server : serverConfigured, tlsConfigured;
 import integrationtests.smoke;
 import integrationtests.time;
@@ -93,6 +94,7 @@ immutable TestCase[] allTests = [
     TestCase("pool: drop connections the server closed while idle", &testPoolClosedWhileIdle, true),
     TestCase("pool: idle expiry", &testPoolExpiry, true),
     TestCase("struct mapping round trip", &testStructRoundTrip, true),
+    TestCase("rows without a struct", &testRows, true),
     TestCase("struct mapping errors", &testStructErrors, true),
     TestCase("SQL literals", &testFormatLiteral, true),
     TestCase("Array: read every element type", &testArrayRead, true),
