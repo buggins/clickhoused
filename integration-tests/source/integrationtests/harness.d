@@ -27,6 +27,7 @@ import integrationtests.lowcardinality;
 import integrationtests.map;
 import integrationtests.mapping;
 import integrationtests.nested;
+import integrationtests.parameters;
 import integrationtests.pool;
 import integrationtests.server : serverConfigured, tlsConfigured;
 import integrationtests.smoke;
@@ -66,6 +67,8 @@ immutable TestCase[] allTests = [
     TestCase("busy connection", &testBusyConnection, true),
     TestCase("LowCardinality as plain type", &testLowCardinality, true),
     TestCase("settings and parameters", &testSettingsAndParameters, true),
+    TestCase("typed parameters", &testTypedParameters, true),
+    TestCase("typed parameters: errors", &testTypedParameterErrors, true),
     TestCase("date and time types", &testDateTimeTypes, true),
     TestCase("UUID", &testUUID, true),
     TestCase("Enum8 and Enum16", &testEnums, true),

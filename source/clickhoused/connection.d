@@ -30,6 +30,7 @@ import clickhoused.io.backend : IoBackend, IoLock, backendFor;
 import clickhoused.io.buffer : BufferedReader, BufferedWriter, readString, readUVarInt, writeString, writeUVarInt;
 import clickhoused.io.tls : TlsContext, TlsTransport;
 import clickhoused.io.transport : Transport;
+import clickhoused.parameters : QueryParameters;
 import clickhoused.protocol.codes : ClientPacket, Revision, ServerPacket;
 import clickhoused.protocol.packets;
 import clickhoused.settings : ConnectionOptions, HostPort;
@@ -437,6 +438,34 @@ final class Connection : Poolable, IdleCheck
     }
 
     /++
+    Starts a query with D values for its `{name:Type}` placeholders (see
+    `clickhoused.parameters`):
+    ---
+    conn.query("SELECT * FROM files WHERE path = {path:String} AND time >= {since:DateTime}",
+        parameters("path", path, "since", since));
+    ---
+
+    Params:
+        sql = query text.
+        parameters = a value for each placeholder. It is converted to the placeholder's type
+            by the same rules as a value inserted into a column of that type.
+        settings = query settings, overriding `ConnectionOptions.settings`.
+        queryId = query ID; by default the server generates one.
+
+    Throws: `ClientException` if a value doesn't fit its placeholder, a placeholder has no value or
+        a value no placeholder. Nothing is sent then, and the connection stays usable.
+        Otherwise as the other `query`.
+    +/
+    QueryResult query(string sql, const QueryParameters parameters, const string[string] settings = null,
+            string queryId = null) @safe
+    {
+        checkReady();
+        // DateTime64 holds the years 1 to 9999 from 26.7 on
+        const texts = parameters.toText(sql, server.timezone, serverVersionAtLeast(26, 7));
+        return query(sql, settings, texts, queryId);
+    }
+
+    /++
     Starts an INSERT whose data is sent from the client.
 
     The query can also transform the data on the server with the `input()`
@@ -526,6 +555,13 @@ final class Connection : Poolable, IdleCheck
         return RowRange!T(query(sql, settings, parameters));
     }
 
+    /// ditto
+    RowRange!T query(T)(string sql, const QueryParameters parameters, const string[string] settings = null)
+            if (is(T == struct))
+    {
+        return RowRange!T(query(sql, parameters, settings));
+    }
+
     /++
     Runs a query and returns its first row as a `T`; the rest of the result is discarded.
     `settings` and `parameters` work as in `query`.
@@ -535,7 +571,18 @@ final class Connection : Poolable, IdleCheck
     T queryRow(T)(string sql, const string[string] settings = null, const string[string] parameters = null)
             if (is(T == struct))
     {
-        auto rows = query!T(sql, settings, parameters);
+        return firstRow(query!T(sql, settings, parameters));
+    }
+
+    /// ditto
+    T queryRow(T)(string sql, const QueryParameters parameters, const string[string] settings = null)
+            if (is(T == struct))
+    {
+        return firstRow(query!T(sql, parameters, settings));
+    }
+
+    private static T firstRow(T)(RowRange!T rows)
+    {
         scope (exit)
             rows.close();
         if (rows.empty)
@@ -553,9 +600,19 @@ final class Connection : Poolable, IdleCheck
     +/
     T queryValue(T)(string sql, const string[string] settings = null, const string[string] parameters = null)
     {
+        return firstValue!T(query(sql, settings, parameters));
+    }
+
+    /// ditto
+    T queryValue(T)(string sql, const QueryParameters parameters, const string[string] settings = null)
+    {
+        return firstValue!T(query(sql, parameters, settings));
+    }
+
+    private static T firstValue(T)(QueryResult result)
+    {
         import clickhoused.mapping : readValue;
 
-        auto result = query(sql, settings, parameters);
         scope (exit)
             result.close();
         if (result.empty)
@@ -604,6 +661,14 @@ final class Connection : Poolable, IdleCheck
     QueryStats exec(string sql, const string[string] settings = null, const string[string] parameters = null) @safe
     {
         auto result = query(sql, settings, parameters);
+        result.drain();
+        return result.stats;
+    }
+
+    /// ditto
+    QueryStats exec(string sql, const QueryParameters parameters, const string[string] settings = null) @safe
+    {
+        auto result = query(sql, parameters, settings);
         result.drain();
         return result.stats;
     }
@@ -1070,6 +1135,28 @@ version (unittest)
             inner.setTimeouts(receive, send);
         }
     }
+}
+
+// Typed parameters: wrong ones are refused before anything is sent, and the connection stays usable
+@safe unittest
+{
+    import std.algorithm.searching : canFind;
+    import std.exception : assertThrown;
+    import clickhoused.parameters : parameters;
+
+    auto s = new ScriptedServer;
+    s.hello();
+    s.send();
+    auto conn = s.connect();
+    const sent = s.transport.written.length;
+    assertThrown!ClientException(conn.query("SELECT {p:UInt8}", parameters("p", 300)));
+    assertThrown!ClientException(conn.exec("SELECT {p:UInt8}", QueryParameters()));
+    assert(conn.isOpen && s.transport.written.length == sent);
+    s.w.writeUVarInt(ServerPacket.endOfStream);
+    s.send();
+    conn.exec("SELECT {p:UInt8}", parameters("p", 200), ["max_threads": "3"]);
+    const text = cast(const(char)[]) s.transport.written[sent .. $];
+    assert(text.canFind("'200'") && text.canFind("max_threads"));
 }
 
 // The pool's idle check (dbwire's IdleCheck): nothing from the server, alive; any data (the server sends nothing

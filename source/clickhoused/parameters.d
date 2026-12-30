@@ -45,6 +45,8 @@ $(UL
         would guess the type of the value from its text.)
     $(LI `Identifier` placeholders take a string. Any other type must have the name that ClickHouse
         gives it: `String`, not the alias `TEXT`.)
+    $(LI Servers before 26.7 refuse a parameter with the name of a setting, such as `limit`, `offset` or
+        `max_threads`; some then close the connection. Choose another name.)
     $(LI `DateTime` and `DateTime64` get the exact point in time of a `SysTime`. Before 1970 a
         `DateTime64` is sent as local time: its placeholder must name a timezone, best
         `DateTime64(3, 'UTC')`, since in others an hour that a clock change repeats is ambiguous.
