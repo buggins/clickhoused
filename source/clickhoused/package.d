@@ -38,11 +38,11 @@ public import clickhoused.types;
 /// Library version, reported to the server in the client Hello packet.
 enum uint clickhousedVersionMajor = 1;
 /// ditto
-enum uint clickhousedVersionMinor = 0;
+enum uint clickhousedVersionMinor = 1;
 /// ditto
 enum uint clickhousedVersionPatch = 0;
 
-/// Library version as a string, e.g. `"1.0.0"`.
+/// Library version as a string, e.g. `"1.1.0"`.
 enum string clickhousedVersion = versionString(clickhousedVersionMajor,
             clickhousedVersionMinor, clickhousedVersionPatch);
 
@@ -73,7 +73,7 @@ private string versionString(uint major, uint minor, uint patch) pure @safe
 ///
 @safe unittest
 {
-    assert(clickhousedVersion == "1.0.0");
+    assert(clickhousedVersion == "1.1.0");
     assert(clickhousedClientName == "clickhoused");
 }
 
