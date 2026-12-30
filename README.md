@@ -90,6 +90,20 @@ All options are also available as fields of `ConnectionOptions`, for building th
   - Each block's columns are typed arrays (`UInt64Column.data` is a `ulong[]`).
   - Every column also has per-cell getters with conversions: `getLong`, `getString`, `getSysTime`, `isNull`, `getVariant`, and others.
 - `conn.query!T(sql)`, `conn.queryRow!T(sql)` and `conn.queryValue!T(sql)` map the result to structs or values.
+- `conn.query(sql).rows` reads row by row without a struct. `get!T` converts a value to any type a struct field may have:
+
+    ```d
+    foreach (row; conn.query("SELECT id, name, ts FROM events").rows)
+        writeln(row["id"].get!long, " ", row["name"], " ", row[2].get!SysTime);
+    ```
+  - `row.cells` goes over all columns; each cell also has `isNull`, `name`, `typeName` and `toString`.
+  - The connection stays busy until all rows are read. If the loop may end early, with `break` or an exception, close the rows:
+
+    ```d
+    auto rows = conn.query(sql).rows;
+    scope (exit) rows.close();
+    foreach (row; rows) { /* ... */ }
+    ```
 - `conn.exec(sql)` runs a statement and returns its statistics.
 - **Parameters:** placeholders like `{name:Type}` are filled on the server, so values are never mixed into the SQL text. Pass D values with `parameters(name, value, ...)`:
 

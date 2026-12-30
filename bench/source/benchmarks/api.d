@@ -249,12 +249,31 @@ BenchCase[] apiCases()
         sink = total;
     }
 
+    void rowsByName(Connection conn)
+    {
+        double sum = 0;
+        foreach (row; conn.query(sql).rows)
+            sum += row["id"].get!ulong + row["name"].get!string.length + row["value"].get!double
+                + row["ts"].get!SysTime.stdTime;
+        sink = sum;
+    }
+
+    void rowsByIndex(Connection conn)
+    {
+        double sum = 0;
+        foreach (row; conn.query(sql).rows)
+            sum += row[0].get!ulong + row[1].get!string.length + row[2].get!double + row[3].get!SysTime.stdTime;
+        sink = sum;
+    }
+
     enum rows = 1_000_000;
     cases ~= BenchCase("query/drain", queryCase(&drain, Compression.none), rows);
     cases ~= BenchCase("query/drain lz4", queryCase(&drain, Compression.lz4), rows);
     cases ~= BenchCase("query/columns", queryCase(&columns, Compression.none), rows);
     cases ~= BenchCase("query/query!T structs", queryCase(&structs, Compression.none), rows);
     cases ~= BenchCase("query/per-cell getters", queryCase(&getters, Compression.none), rows);
+    cases ~= BenchCase("query/rows by name", queryCase(&rowsByName, Compression.none), rows);
+    cases ~= BenchCase("query/rows by index", queryCase(&rowsByIndex, Compression.none), rows);
 
     // INSERT: the server sends the header, then EndOfStream after the data
     Prepared delegate(size_t) insertCase(void delegate(Connection, Block[]) send)
