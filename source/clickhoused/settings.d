@@ -126,8 +126,9 @@ struct ConnectionOptions
     Parses a connection string:
     `clickhouse://[user[:password]@]host[:port][,host[:port]...][/database][?param=value&...]`.
 
-    User, password and values may be percent-encoded. IPv6 addresses go in
-    brackets: `[::1]:9000`. Recognized parameters:
+    User, password, database and values may be percent-encoded; special
+    characters in the first three, such as `/`, `?` and `@`, must be. IPv6
+    addresses go in brackets: `[::1]:9000`. Recognized parameters:
     $(UL
         $(LI `compress`: `none`, `lz4` or `zstd` (`true` means `lz4`);)
         $(LI `zstd_level`;)
