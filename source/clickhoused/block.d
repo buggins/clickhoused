@@ -97,6 +97,8 @@ Throws:
     `ProtocolException` on malformed data;
     `ClientException` if a column has a type this version does not support.
     In both cases the stream position is lost and the connection must be closed.
+
+Internal: not part of the stable API, may change in any release.
 +/
 Block readBlock(BufferedReader reader, ulong revision, string defaultTimezone = null) @safe
 {
@@ -130,6 +132,7 @@ Block readBlock(BufferedReader reader, ulong revision, string defaultTimezone = 
 }
 
 /// Writes `block` in the native format at protocol revision `revision`.
+/// Internal: not part of the stable API, may change in any release.
 void writeBlock(BufferedWriter writer, Block block, ulong revision) @safe
 {
     if (revision > 0)
@@ -153,6 +156,7 @@ void writeBlock(BufferedWriter writer, Block block, ulong revision) @safe
 }
 
 /// Writes an empty block: the end-of-data marker of the native protocol.
+/// Internal: not part of the stable API, may change in any release.
 void writeEmptyBlock(BufferedWriter writer, ulong revision) @safe
 {
     writeBlock(writer, new Block, revision);

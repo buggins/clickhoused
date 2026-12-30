@@ -9,6 +9,9 @@ little-endian match offset, and the extra match length bytes. The last
 sequence has literals only. The last 5 bytes of a block are always literals,
 and the last match starts at least 12 bytes before the end.
 
+Internal: this module is not part of the stable API and may change in any
+release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/

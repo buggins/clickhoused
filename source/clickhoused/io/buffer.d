@@ -8,6 +8,9 @@ $(UL
     $(LI strings: a `UVarInt` length followed by the bytes.)
 )
 
+Internal: this module is not part of the stable API and may change in any
+release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/

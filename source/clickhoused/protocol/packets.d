@@ -5,6 +5,10 @@ Encoding and decoding of native protocol packets (except data blocks, see
 All functions take the effective protocol revision of the connection and
 include exactly the fields that revision defines.
 
+Internal, except `ProfileInfo`, `Progress` and `ServerInfo`, which `import clickhoused;`
+gives too: the rest of this module is not part of the stable API and may change
+in any release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/
