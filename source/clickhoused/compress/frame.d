@@ -14,6 +14,10 @@ $(UL
 `CompressedInput` and `CompressedOutput` are `Transport`s, so the usual
 `BufferedReader` and `BufferedWriter` work on top of them.
 
+Internal, except `Compression` and `zstdAvailable`, which `import clickhoused;`
+gives too: the rest of this module is not part of the stable API and may change
+in any release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/

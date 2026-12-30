@@ -4,6 +4,9 @@ that reads back as the same value, in plain notation for moderate magnitudes
 (`0.000001`, `100000000000000000000`) and with an exponent otherwise (`1e-7`,
 `1.5e21`).
 
+Internal: this module is not part of the stable API and may change in any
+release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/

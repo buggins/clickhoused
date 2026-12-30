@@ -5,6 +5,9 @@ Only available when the library is built with the `zstd` dub configuration,
 which defines `version (ClickHousedZstd)` and links `libzstd`. Without it this
 module is empty, and `clickhoused.compress.frame.zstdAvailable` is false.
 
+Internal: this module is not part of the stable API and may change in any
+release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/

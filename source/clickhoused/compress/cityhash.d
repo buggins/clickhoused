@@ -29,6 +29,9 @@ CityHash v1.0.2: the hash ClickHouse uses for the checksums of compressed
 blocks (`CityHash128`) and for its `cityHash64` SQL function (`CityHash64`).
 
 Later CityHash versions produce different values; this must stay v1.0.2.
+
+Internal: this module is not part of the stable API and may change in any
+release.
 +/
 module clickhoused.compress.cityhash;
 

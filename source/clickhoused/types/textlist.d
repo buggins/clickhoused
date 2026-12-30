@@ -3,6 +3,9 @@ Parsing of bracketed lists in ClickHouse's text form, such as the array
 `[1, 'a', NULL]` or the tuple `(1, [2, 3])`. Used by the composite columns'
 `appendString`.
 
+Internal: this module is not part of the stable API and may change in any
+release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/

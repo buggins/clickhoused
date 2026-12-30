@@ -5,6 +5,10 @@ clickhoused talks to ClickHouse over the native TCP protocol and works both
 with blocking Phobos sockets (ordinary threads) and with vibe-core sockets
 (vibe.d fibers).
 
+Importing this module gives the whole stable API, except for
+`clickhoused.io.backend`. Modules and symbols marked as internal in their
+documentation may change in any release.
+
 This is an unofficial project, not affiliated with ClickHouse, Inc.
 
 Copyright: Copyright © 2026, Vadim Lopatin

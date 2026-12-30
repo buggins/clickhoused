@@ -6,6 +6,9 @@ Parser for ClickHouse type names such as `Nullable(String)`,
 The server sends the type of every column as a string; the parser turns it
 into a `TypeNode` tree that the column factory works from.
 
+Internal: this module is not part of the stable API and may change in any
+release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/

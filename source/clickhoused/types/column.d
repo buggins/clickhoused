@@ -7,6 +7,9 @@ decoded values as a D array (e.g. `UInt64Column.data` is a `ulong[]`). For
 generic code, every column also offers per-cell getters with conversions:
 `getLong`, `getString`, `getSysTime`, `isNull`, `getVariant` and so on.
 
+The class hierarchy is closed: `createColumn` makes the columns, and deriving
+own column types is not supported.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/
@@ -201,22 +204,28 @@ abstract class Column
 
     Throws: `clickhoused.exception.ConnectionException` or
     `clickhoused.exception.ProtocolException` on bad input.
+
+    Internal: not part of the stable API, may change in any release.
     +/
     abstract void readData(BufferedReader reader, size_t rows) @safe;
 
     /// Writes all values in the native format.
+    /// Internal: not part of the stable API, may change in any release.
     abstract void writeData(BufferedWriter writer) const @safe;
 
     /++
     Reads the serialization state prefix that precedes the data of a column
     in a block with rows. Only some types have one (LowCardinality); columns
     that contain other columns pass the call on. Does nothing by default.
+
+    Internal: not part of the stable API, may change in any release.
     +/
     void readStatePrefix(BufferedReader) @safe
     {
     }
 
     /// Writes the serialization state prefix; see `readStatePrefix`.
+    /// Internal: not part of the stable API, may change in any release.
     void writeStatePrefix(BufferedWriter) const @safe
     {
     }

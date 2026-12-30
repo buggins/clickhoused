@@ -2,6 +2,9 @@
 Moved to `dbwire.io.mock` (package dbwire) in 0.9; this module re-exports it, so
 existing imports keep working.
 
+Internal: this module is not part of the stable API and may change in any
+release.
+
 Copyright: Copyright © 2026, Vadim Lopatin
 License:   $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
 +/
