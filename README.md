@@ -15,7 +15,7 @@ A native [ClickHouse](https://clickhouse.com) client library for the [D programm
 
 Supports ClickHouse 23.8 and newer, and D compilers with frontend 2.097 or newer (DMD 2.097+, LDC 1.27+, GDC 12+).
 
-> **Status: early release (0.x).** The API may still change before 1.0. See [Limitations](#limitations) and the [tracking issue](https://github.com/buggins/clickhoused/issues/10) for the types still to come.
+> **Status: stable (1.0).** No release within 1.x breaks the stable API: see [API stability](#api-stability). See also the [limitations](#limitations).
 
 ## Installation
 
@@ -23,7 +23,7 @@ clickhoused is on [code.dlang.org](https://code.dlang.org/packages/clickhoused).
 
 ```json
 "dependencies": {
-    "clickhoused": "~>0.9.7"
+    "clickhoused": "~>1.0"
 }
 ```
 
@@ -78,6 +78,7 @@ auto conn = new Connection("clickhouse://user:password@host1:9000,host2:9000/db?
 
 - **Several hosts** are tried in order, and the first that answers is used. Add `host_selection=random` to spread connections over them.
 - **Options:** `compress` (`none`, `lz4`, `zstd`), `connect_timeout`, `send_timeout`, `receive_timeout` (seconds), `io_mode` or `io` (`auto`, `phobos`, `vibe`), `client_name`, `quota_key`, and the [TLS](#tls) options (`secure`, ...).
+- **Special characters** in the user name, password or database, such as `/`, `?` and `@`, must be percent-encoded (`@` is `%40`).
 - **Ports** default to 9000, or 9440 with `secure=true`.
 - **Settings:** any other parameter is sent to the server as a setting.
 
@@ -201,7 +202,7 @@ Call `loadOpenSsl()` at startup to fail early, or `loadOpenSsl(sslPath, cryptoPa
 
 ## API stability
 
-From 1.0 on, clickhoused follows [semantic versioning](https://semver.org): no release within 1.x breaks the stable API, and a symbol to be removed is first marked `deprecated` for at least one minor release. Until 1.0, minor versions may still change the API.
+clickhoused follows [semantic versioning](https://semver.org): no release within 1.x breaks the stable API, and a symbol to be removed is first marked `deprecated` for at least one minor release.
 
 - **Stable:**
   - everything `import clickhoused;` gives, except the internal names below;
@@ -219,9 +220,10 @@ Types that come from [dbwire](https://github.com/buggins/dbwire), such as `Decim
 
 ## Limitations
 
+- **Column types not supported yet:** `SimpleAggregateFunction` and `AggregateFunction`, the `Interval` types, `QBit`, and the 512-bit `Int512`, `UInt512` and `Decimal512`. Selecting one fails with an error that names the type, and closes the connection. Convert such a column in the query instead: `CAST(total AS UInt64)`, `finalizeAggregation(state)` for an aggregate state, or `toString(...)`.
 - TLS needs the system's OpenSSL; on macOS that is Homebrew's (the built-in LibreSSL is not used).
 - `Dynamic` values that overflow a column's `max_types` can only be read from servers 25.6 and newer, which send them in a client-friendly form (requested automatically; see `ConnectionOptions.simpleNativeFormats`). Older servers send them binary-encoded, and reading such a value throws.
-- `JSON` columns are read and written as JSON text, which needs ClickHouse 24.10 or newer (the setting is requested automatically; see `ConnectionOptions.simpleNativeFormats`). Older servers send JSON in an internal form, and reading it fails with a clear error. The old experimental `Object('json')` type is not supported. Progress: [#10](https://github.com/buggins/clickhoused/issues/10).
+- `JSON` columns are read and written as JSON text, which needs ClickHouse 24.10 or newer (the setting is requested automatically; see `ConnectionOptions.simpleNativeFormats`). Older servers send JSON in an internal form, and reading it fails with a clear error. The old experimental `Object('json')` type is not supported.
 - On Windows, timezone names fall back to UTC (no system timezone database). The point in time stays correct.
 
 ## Building and testing

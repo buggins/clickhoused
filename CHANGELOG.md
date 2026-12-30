@@ -1,8 +1,35 @@
 # Changelog
 
-All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org); until 1.0, minor versions may change the API.
+All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org); the README says what is stable.
 
 ## Unreleased
+
+## 1.0.0 — 2026-12-30
+
+The first stable release: no release within 1.x breaks the stable API (README,
+"API stability"). It brings two security fixes from dbwire 1.0.0, so upgrading
+is recommended.
+
+### Changed
+
+- Requires dbwire `~>1.0`.
+- An `@` in the database name or a parameter's name of a connection string must be percent-encoded: write
+  `clickhouse://host/a%40b`, not `clickhouse://host/a@b`. In a parameter's value it still needs no encoding
+  (buggins/dbwire#126).
+
+### Fixed
+
+- Errors about a connection string no longer show a password with an unescaped `/` or `?`. A string such as
+  `clickhouse://user:12/34@host/db` is refused; it was read as host `user`, port 12, so the client tried to connect to
+  the wrong host (buggins/dbwire#126).
+- A secure connection without a server name to verify is refused. With an empty host and no `tls.serverName`, which
+  only options set in code can have, any certificate of a trusted CA was accepted (buggins/dbwire#127).
+
+### Upgrading
+
+- A dependency such as `~>0.9.7` doesn't accept 1.0: change it to `~>1.0`. Other packages of the project that use
+  clickhoused or dbwire must accept 1.0 too. ddbc 0.x releases that require clickhoused `~>0.9` don't, so wait for a
+  ddbc release on clickhoused 1.0 if you use both.
 
 ## 0.9.7 — 2026-12-30
 
