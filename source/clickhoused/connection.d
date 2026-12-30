@@ -409,7 +409,11 @@ final class Connection : Poolable, IdleCheck
     Params:
         sql = query text.
         settings = query settings, overriding `ConnectionOptions.settings`.
-        parameters = values for `{name:Type}` placeholders in `sql`.
+        parameters = values for `{name:Type}` placeholders in `sql`, as text
+            that the server parses as `Type`: `42`, `2026-12-30`, `['a','b']`,
+            and `\N` for NULL. Text for a `String`, `Enum` or `JSON` goes
+            through `clickhoused.literal.escapeParameter`: the server reads it
+            as escaped text, so `\t` in it would become a tab.
         queryId = query ID; by default the server generates one.
 
     Throws: `ClientException` if the connection is closed or busy;
@@ -511,7 +515,7 @@ final class Connection : Poolable, IdleCheck
     /++
     Runs a query and returns its rows as structs of type `T` (see
     `clickhoused.mapping`). Columns are matched to fields by name; extra
-    columns are ignored.
+    columns are ignored. `settings` and `parameters` work as in `query`.
 
     Returns: an input range of `T`; the connection is busy until it is
     exhausted or closed.
@@ -524,6 +528,7 @@ final class Connection : Poolable, IdleCheck
 
     /++
     Runs a query and returns its first row as a `T`; the rest of the result is discarded.
+    `settings` and `parameters` work as in `query`.
 
     Throws: `ClientException` if the query returns no rows.
     +/
@@ -542,6 +547,7 @@ final class Connection : Poolable, IdleCheck
     Runs a query and returns the value in the first column of the first row,
     e.g. `queryValue!ulong("SELECT count() FROM t")`. `T` is any type a struct
     field may have (see `clickhoused.mapping`); the rest of the result is discarded.
+    `settings` and `parameters` work as in `query`.
 
     Throws: `ClientException` if the query returns no rows or the value does not convert to `T`.
     +/
@@ -590,7 +596,7 @@ final class Connection : Poolable, IdleCheck
     Params:
         sql = query text.
         settings = query settings, overriding `ConnectionOptions.settings`.
-        parameters = values for `{name:Type}` placeholders in `sql`.
+        parameters = values for `{name:Type}` placeholders in `sql` (see `query`).
 
     Returns: statistics of the finished query.
     Throws: see `query`.

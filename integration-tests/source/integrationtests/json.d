@@ -95,6 +95,17 @@ void testJsonInsert()
         return;
     scope (exit)
         conn.close();
+    // JSON parameters are escaped text too: unescaped, \n fails and C:\\t becomes C:<tab>
+    foreach (type; ["JSON", "Nullable(JSON)"])
+    {
+        const json = `{"path":"C:\\temp","text":"x\ny"}`;
+        auto parameter = conn.firstBlock("SELECT {j:" ~ type ~ "} AS j", null, [
+            "j": escapeParameter(json)
+        ]);
+        const value = parseJSON(parameter.columns[0].getString(0));
+        enforce(value["path"].str == `C:\temp` && value["text"].str == "x\ny", "escaped JSON parameter");
+    }
+
     conn.exec("CREATE TEMPORARY TABLE json_ins (id UInt32, j JSON, a Array(JSON)) ENGINE = Memory");
     auto ins = conn.beginInsert("INSERT INTO json_ins VALUES");
     scope (failure)

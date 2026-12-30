@@ -202,6 +202,42 @@ void testSettingsAndParameters()
     enforce(block.column!UInt64Column("x").data == [42], "numeric parameter");
     enforce(block.column!StringColumn("s").data == ["it's"], "string parameter");
 
+    // String parameters are escaped text for the server: escapeParameter keeps every byte
+    string all;
+    foreach (i; 0 .. 256)
+        all ~= cast(char) i;
+    foreach (text; ["", `\N`, `C:\temp\new`, "two\nlines\tand\r\0", `\xFF`, all])
+    {
+        const string[string] params = ["s": escapeParameter(text)];
+        block = conn.firstBlock(
+                "SELECT {s:String} AS s, {s:Nullable(String)} AS n, "
+                ~ "toString({s:LowCardinality(String)}) AS l", null, params);
+        enforce(block.column!StringColumn("s").data == [text], "escaped String parameter");
+        enforce(!block.columns[1].isNull(0) && block.columns[1].getString(0) == text,
+                "escaped Nullable(String) parameter");
+        enforce(block.columns[2].getString(0) == text, "escaped LowCardinality(String) parameter");
+    }
+    block = conn.firstBlock("SELECT {s:FixedString(3)} AS s", null, ["s": escapeParameter("a\\\n")]);
+    enforce(block.columns[0].getBytes(0) == cast(const(ubyte)[]) "a\\\n", "escaped FixedString parameter");
+    foreach (type; [`Enum8('a\\tb' = 1)`, `Nullable(Enum16('a\\tb' = 1))`])
+    {
+        block = conn.firstBlock("SELECT toString({s:" ~ type ~ "}) AS s", null, [
+            "s": escapeParameter(`a\tb`)
+        ]);
+        enforce(block.columns[0].getString(0) == `a\tb`, "escaped Enum parameter");
+    }
+    // The documented forms: \N is NULL, strings inside arrays are quoted
+    block = conn.firstBlock("SELECT {n:Nullable(String)} AS n, {a:Array(String)} AS a", null, [
+        "n": `\N`,
+        "a": `['a','b\\c']`
+    ]);
+    enforce(block.columns[0].isNull(0), "NULL parameter");
+    enforce(block.columns[1].getString(0) == `['a','b\\c']`, "array parameter");
+    auto raw = collectException!ServerException(conn.exec("SELECT {s:String}", null, [
+        "s": "two\nlines"
+    ]));
+    enforce(raw !is null && raw.code == 457, "an unescaped newline is an error");
+
     // A bad parameter is a query error: the connection stays usable
     auto e = collectException!ServerException(conn.exec("SELECT {a:UInt32}", null, ["a": "x"]));
     enforce(e !is null && e.code == 457, "expected BAD_QUERY_PARAMETER (457)");
