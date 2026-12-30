@@ -199,6 +199,24 @@ Call `loadOpenSsl()` at startup to fail early, or `loadOpenSsl(sslPath, cryptoPa
 | `Nested(a T, b U)` | with `flatten_nested = 1` (the default): separate `Array` columns `n.a`, `n.b`; with `flatten_nested = 0`: `ArrayColumn` of a named `TupleColumn` | `T[]` per column (`@column("n.a")`), or an array of structs with fields `a`, `b` |
 | `LowCardinality(T)`, also in arrays | `LowCardinalityColumn`; `block.column!StringColumn(...)` etc. return its decoded values | as for `T` |
 
+## API stability
+
+From 1.0 on, clickhoused follows [semantic versioning](https://semver.org): no release within 1.x breaks the stable API, and a symbol to be removed is first marked `deprecated` for at least one minor release. Until 1.0, minor versions may still change the API.
+
+- **Stable:**
+  - everything `import clickhoused;` gives, except the internal names below;
+  - `clickhoused.io.backend` (`IoBackend`, `PoolSync`, `backendFor`, ...), for code that builds on clickhoused, such as ddbc;
+  - the names of the connection string parameters;
+  - documented behaviour, such as the text that `getString` returns, range checks and the handling of NULL.
+- **Internal**, may change in any release:
+  - `clickhoused.protocol.*`, `clickhoused.compress.*` and the other `clickhoused.io.*` modules, apart from the names in them that `import clickhoused;` gives (`Compression`, `Transport`, `TlsOptions`, ...);
+  - `clickhoused.types.parser`, `textlist` and `floattext`;
+  - `readBlock`, `writeBlock` and `writeEmptyBlock`, and the columns' `readData`, `writeData`, `readStatePrefix` and `writeStatePrefix`. Own subclasses of `Column` are not supported.
+- **Compilers:** D frontend 2.097 or newer for all of 1.x.
+- **Servers:** ClickHouse 23.8 or newer.
+
+Types that come from [dbwire](https://github.com/buggins/dbwire), such as `Decimal` and `Int128`, are covered by its own promise, which is the same.
+
 ## Limitations
 
 - TLS needs the system's OpenSSL; on macOS that is Homebrew's (the built-in LibreSSL is not used).
