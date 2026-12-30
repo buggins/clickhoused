@@ -38,7 +38,7 @@ enum uint clickhousedVersionMajor = 0;
 /// ditto
 enum uint clickhousedVersionMinor = 9;
 /// ditto
-enum uint clickhousedVersionPatch = 6;
+enum uint clickhousedVersionPatch = 7;
 
 /// Library version as a string, e.g. `"0.9.0"`.
 enum string clickhousedVersion = versionString(clickhousedVersionMajor,
@@ -71,7 +71,7 @@ private string versionString(uint major, uint minor, uint patch) pure @safe
 ///
 @safe unittest
 {
-    assert(clickhousedVersion == "0.9.6");
+    assert(clickhousedVersion == "0.9.7");
     assert(clickhousedClientName == "clickhoused");
 }
 

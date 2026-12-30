@@ -4,11 +4,21 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## Unreleased
 
+## 0.9.7 — 2026-12-30
+
+Release candidate for 1.0: `escapeParameter` for query parameters (#93), and
+the README says what 1.0 promises to keep stable (#110).
+
 ### Added
 
 - `escapeParameter(text)`: escapes text for a `String`, `Enum` or `JSON` query parameter. The server reads such a
   parameter as escaped text, so a backslash, tab or newline in it changed the value or failed (code 457; 117 for
   JSON). The docs of `query` and the README now say which form parameter values have (#93).
+
+### Documentation
+
+- The README has a section "API stability": semantic versioning from 1.0, the supported compilers and servers, and
+  what is stable or internal (#110). Internal modules and symbols say so in their documentation (#111).
 
 ## 0.9.6 — 2026-12-04
 
