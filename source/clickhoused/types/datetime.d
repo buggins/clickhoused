@@ -204,12 +204,30 @@ final class Date32Column : FixedColumn!int
     }
 }
 
+/*
+The values that were appended to a DateTime column as local time (from a `Date`
+or a string), by row, as they were given. Query parameters need to tell them from
+points in time; the columns of an insert don't collect them.
+*/
+package(clickhoused) struct LocalTimes
+{
+    bool enabled;
+    DateTime[size_t] times;
+
+    private void add(size_t rows, DateTime time) @safe pure nothrow
+    {
+        if (enabled)
+            times[rows - 1] = time; // the row just appended
+    }
+}
+
 /// `DateTime` column: seconds since the Unix epoch, stored as `uint`.
 final class DateTimeColumn : FixedColumn!uint
 {
     /// Timezone used to present values: the type's timezone parameter, or the
     /// server timezone if the type has none.
     string timezone;
+    package(clickhoused) LocalTimes localTimes;
 
     /++
     Creates an empty column.
@@ -281,6 +299,7 @@ final class DateTimeColumn : FixedColumn!uint
     override void appendDate(Date value) @safe
     {
         appendSysTime(SysTime(DateTime(value), resolveTimeZone(timezone)));
+        localTimes.add(data.length, DateTime(value));
     }
 
     /// Appends seconds since the Unix epoch.
@@ -295,6 +314,14 @@ final class DateTimeColumn : FixedColumn!uint
     override void appendString(string value) @safe
     {
         appendSysTime(parseDateTime(value, timezone, 0, this).time);
+        if (localTimes.enabled)
+            localTimes.add(data.length, cast(DateTime) parseDateTime(value, "UTC", 0, this).time);
+    }
+
+    // The value in `row`, appended as a local time, as text
+    package(clickhoused) string localText(size_t row) const @safe
+    {
+        return formatDateTime(SysTime(localTimes.times[row], UTC()), 0);
     }
 }
 
@@ -312,6 +339,7 @@ final class DateTime64Column : FixedColumn!long
     /// Timezone used to present values: the type's timezone parameter, or the
     /// server timezone if the type has none.
     string timezone;
+    package(clickhoused) LocalTimes localTimes;
 
     /++
     Creates an empty column.
@@ -404,6 +432,7 @@ final class DateTime64Column : FixedColumn!long
     override void appendDate(Date value) @safe
     {
         appendSysTime(SysTime(DateTime(value), resolveTimeZone(timezone)));
+        localTimes.add(data.length, DateTime(value));
     }
 
     /// Appends raw ticks since the Unix epoch.
@@ -423,6 +452,15 @@ final class DateTime64Column : FixedColumn!long
         if (seconds > (long.max - parsed.fraction) / scale || seconds < long.min / scale)
             throw appendError("string", value);
         push(seconds * scale + parsed.fraction);
+        if (localTimes.enabled)
+            localTimes.add(data.length, cast(DateTime) parseDateTime(value, "UTC", precision, this).time);
+    }
+
+    // The value in `row`, appended as a local time, as text
+    package(clickhoused) string localText(size_t row) const @safe
+    {
+        const fraction = data[row] - floorDiv(data[row], pow10(precision)) * pow10(precision);
+        return formatDateTime(SysTime(localTimes.times[row], UTC()), precision, fraction);
     }
 }
 
