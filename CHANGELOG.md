@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## Unreleased
 
+### Added
+
+- Typed query parameters: `query`, `query!T`, `queryRow!T`, `queryValue!T` and `exec` take D values for `{name:Type}`
+  placeholders, `conn.query(sql, parameters("id", 42, "since", time))`. Each value is converted to the placeholder's
+  type by the same rules as in an insert, and one that doesn't fit is refused before anything is sent. Parameters as
+  text (`string[string]`) work as before (#119).
+
 ## 1.0.0 — 2026-12-30
 
 The first stable release: no release within 1.x breaks the stable API (README,

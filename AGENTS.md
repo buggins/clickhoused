@@ -69,7 +69,7 @@ source/clickhoused/        library:
   insert.d                 Inserter (addRow / addStruct / send / flush / finish / abort), appendValue, quoteIdentifier
   mapping.d                struct mapping: @column, @ignore, columnNames, readValue, RowRange (query!T)
   literal.d                formatLiteral (SQL literals)
-  parameters.d             QueryParameters, parameters(): typed values for {name:Type} placeholders (1.1; not public yet)
+  parameters.d             QueryParameters, parameters(): typed values for {name:Type} placeholders
   settings.d               ConnectionOptions (+ fromDsn over dbwire's Dsn, fromParams); re-exports HostPort, HostSelection
   pool.d                   ConnectionPool, PooledConnection (RAII): typed wrappers over dbwire's PoolCore/PoolLease;
                            re-exports PoolOptions

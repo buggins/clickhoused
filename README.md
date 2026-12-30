@@ -91,8 +91,18 @@ All options are also available as fields of `ConnectionOptions`, for building th
   - Every column also has per-cell getters with conversions: `getLong`, `getString`, `getSysTime`, `isNull`, `getVariant`, and others.
 - `conn.query!T(sql)`, `conn.queryRow!T(sql)` and `conn.queryValue!T(sql)` map the result to structs or values.
 - `conn.exec(sql)` runs a statement and returns its statistics.
-- **Parameters:** placeholders like `{name:Type}` are filled from the `parameters` argument on the server, so values are never mixed into the SQL text.
-  - Values are text that the server parses as the placeholder's type: `42`, `2026-12-30`, `['a','b']`, and `\N` for NULL.
+- **Parameters:** placeholders like `{name:Type}` are filled on the server, so values are never mixed into the SQL text. Pass D values with `parameters(name, value, ...)`:
+
+    ```d
+    conn.query("SELECT * FROM files WHERE path = {path:String} AND time >= {since:DateTime}",
+        parameters("path", path, "since", since));
+    ```
+  - The placeholder's type decides how a value is converted, by the same rules as in an insert: strings need no escaping, a `SysTime` keeps its point in time, `null` is NULL, and arrays, maps and structs work too.
+  - A value that doesn't fit, a placeholder without a value or a value without a placeholder is a `ClientException`. Nothing is sent, and the connection stays usable.
+  - `query!T`, `queryRow!T`, `queryValue!T` and `exec` take parameters the same way, before the settings. To collect them one by one, use `QueryParameters p; p["path"] = path;`.
+  - `Variant`, `Dynamic` and `Geometry` placeholders are not supported. The [API docs](https://clickhoused.dpldocs.info/clickhoused.parameters.html) list the other limits.
+  - Don't give a parameter the name of a server setting, such as `limit` or `offset`: servers before 26.7 refuse it, also for parameters as text.
+- **Parameters as text:** `query` also takes a `string[string]` after the settings, with text that the server parses as the placeholder's type: `42`, `2026-12-30`, `['a','b']`, and `\N` for NULL.
   - Pass text for a `String`, `Enum` or `JSON` through `escapeParameter(text)`. The server reads it as escaped text, so a backslash, tab or newline would otherwise change the value or fail.
 
     ```d
