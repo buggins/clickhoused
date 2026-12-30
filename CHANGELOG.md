@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-30
+
+Two new ways to work with queries: D values as parameters, and rows without a struct. Everything from 1.0 works as
+before.
+
 ### Added
 
 - Typed query parameters: `query`, `query!T`, `queryRow!T`, `queryValue!T` and `exec` take D values for `{name:Type}`
